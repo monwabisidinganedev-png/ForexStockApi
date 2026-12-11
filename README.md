@@ -6,14 +6,14 @@ This project is a layered ASP.NET Core Web API that exposes endpoints for market
 ## Getting Started
 
 ### Prerequisites
-- .NET 8 SDK
+- .NET 10 SDK
 - SQL Server (local or remote)
 - (Optional) Docker for containerized DB
 
 ### Setup
 1. Clone the repository.
-2. Run the SQL setup script in `ForexStockBot/sql/setup_schema.sql` to create the database and schema.
-3. Configure your connection string in `src/ForexStockBot.Api/appsettings.json`.
+2. Configure `ConnectionStrings__DefaultConnection` as an environment variable if you want persistent SQL storage; otherwise, the API uses its in-memory database.
+3. Keep connection strings and provider API keys out of tracked settings files.
 4. (Optional) Use `start_and_setup_db.bat` to automate DB setup.
 5. Build and run the API:
    ```sh
@@ -36,7 +36,6 @@ This project is a layered ASP.NET Core Web API that exposes endpoints for market
 
 ### Price Series
 - `GET /api/priceseries/{symbol}` — Get all price series for a symbol.
-- `POST /api/priceseries` — Add a new price series entry.
 
 ### Prediction
 - `POST /api/predictionresult?symbol=SYMBOL&provider=PROVIDER` — Run a prediction for a symbol/provider. Also generates and stores advice.

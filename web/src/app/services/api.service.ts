@@ -1,6 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE_URL } from './api-config';
 import {
   ProviderDto,
   PriceSeriesDto,
@@ -16,9 +17,14 @@ import {
   providedIn: 'root',
 })
 export class ApiService {
-  private apiUrl = '/api';
+  private readonly apiUrl: string;
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    @Inject(API_BASE_URL) apiBaseUrl: string
+  ) {
+    this.apiUrl = apiBaseUrl.replace(/\/+$/, '');
+  }
 
   // Providers
   getProviders(): Observable<ProviderDto[]> {
