@@ -6,8 +6,8 @@ This backend is a layered ASP.NET Core Web API that exposes endpoints for market
 ## Getting Started
 
 ### Prerequisites
-- .NET 8 SDK
-- SQL Server (local or remote)
+- .NET 10 SDK
+- SQL Server (optional; the API uses in-memory storage when unavailable)
 - (Optional) Docker for containerized DB
 
 ### Setup
@@ -25,13 +25,7 @@ This backend is a layered ASP.NET Core Web API that exposes endpoints for market
    # sql/setup_schema.sql
    ```
 
-3. Configure your connection string in `src/ForexStockBot.Api/appsettings.json`:
-   ```json
-   {
-     "ConnectionStrings": {
-       "DefaultConnection": "Server=.;Database=ForexStockDb;Integrated Security=true;TrustServerCertificate=true;"
-     }
-   }
+3. Set `ConnectionStrings__DefaultConnection` as an environment variable for persistent SQL storage. If SQL is not configured or unavailable at startup, the API falls back to in-memory storage.
    ```
 
 4. Build and run the API:
@@ -80,7 +74,7 @@ This backend is a layered ASP.NET Core Web API that exposes endpoints for market
 - **SQL Scripts**: All setup scripts are in `sql/` directory
 - **DB Setup**: `start_and_setup_db.bat` — Automates database setup
 - **App Settings**: 
-  - `src/ForexStockBot.Api/appsettings.json` — Production settings
+   - `src/ForexStockBot.Api/appsettings.json` — Non-secret defaults and production CORS origin
   - `src/ForexStockBot.Api/appsettings.Development.json` — Development settings
 
 ## Project Structure
@@ -105,17 +99,22 @@ server/
 
 ## CORS Configuration
 
-The API is configured to accept requests from the Angular frontend. CORS is enabled for:
-- `http://localhost:4200` (Angular dev server)
+Development CORS allows `http://localhost:4200` and `http://127.0.0.1:4200`. Production allows the current Static Web App origin `https://jolly-mud-08e2ea91e.5.azurestaticapps.net`; configure additional deployed origins through `Cors__AllowedOrigins__0` in App Service settings.
 
-To add more origins, update `Program.cs`:
+## Azure App Service Secrets
 
-```csharp
-app.UseCors(policy => policy
-    .WithOrigins("http://localhost:4200", "https://yourdomain.com")
-    .AllowAnyMethod()
-    .AllowAnyHeader());
-```
+This repository currently has no GitHub Actions deployment workflow, so secrets are not injected by a pipeline. Configure them as runtime App Service settings instead; ASP.NET Core maps double underscores to configuration separators automatically:
+
+- `TwelveData__ApiKey`
+- `Finnhub__ApiKey`
+- `AlphaVantage__ApiKey`
+- `ConnectionStrings__DefaultConnection` (optional; the API currently falls back to in-memory storage if SQL is unavailable at startup)
+
+For learning/testing, settings can be entered under the App Service's **Settings > Environment variables > App settings**. For a durable setup, store each value as an Azure Key Vault secret, enable the App Service system-assigned managed identity, grant it the **Key Vault Secrets User** role on the vault, then set the App Service setting value to a Key Vault reference such as `@Microsoft.KeyVault(SecretUri=https://<vault-name>.vault.azure.net/secrets/TwelveDataApiKey/)`. Use matching secret names for the other providers. App Service resolves these references at runtime; the Angular Static Web App and its deployment artifact must never contain provider keys.
+
+Do not pass provider keys through GitHub Actions unless a pipeline specifically needs to create or update App Service configuration. This repo has no such workflow, and a code deployment does not require the provider values to be copied into source. Rotate the provider keys previously committed to this repository because deleting them from the current file does not remove them from Git history.
+
+The shared `server/ForexStockBot` project referenced by the API is absent from this checkout, so verify its provider configuration binding after restoring that project before relying on live market-data providers.
 
 ## Extending
 - To add new endpoints, follow the existing layered architecture pattern

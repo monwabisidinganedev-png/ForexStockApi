@@ -4,23 +4,51 @@ using ForexStockBot.Api.Models;
 using ForexStockBot.Api.Repositories;
 using ForexStockBot.Api.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddControllers();
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngularApp", policy =>
     {
-        policy.WithOrigins("http://localhost:4200", "http://127.0.0.1:4200")
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
 });
 
-if (builder.Environment.IsDevelopment())
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var useInMemoryDatabase = builder.Environment.IsDevelopment();
+if (!useInMemoryDatabase && string.IsNullOrWhiteSpace(connectionString))
+{
+    Console.Error.WriteLine("No SQL connection string is configured; using the in-memory database.");
+    useInMemoryDatabase = true;
+}
+else if (!useInMemoryDatabase)
+{
+    try
+    {
+        var sqlConnectionString = new SqlConnectionStringBuilder(connectionString)
+        {
+            ConnectTimeout = 5
+        };
+        await using var connection = new SqlConnection(sqlConnectionString.ConnectionString);
+        await connection.OpenAsync();
+    }
+    catch (Exception exception)
+    {
+        Console.Error.WriteLine(
+            $"Could not connect to the configured SQL database; using the in-memory database. {exception.GetType().Name}: {exception.Message}");
+        useInMemoryDatabase = true;
+    }
+}
+
+if (useInMemoryDatabase)
 {
     builder.Services.AddDbContext<ForexStockDbContext>(options =>
         options.UseInMemoryDatabase("ForexStockDb"));
@@ -28,7 +56,7 @@ if (builder.Environment.IsDevelopment())
 else
 {
     builder.Services.AddDbContext<ForexStockDbContext>(options =>
-        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+        options.UseSqlServer(connectionString));
 }
 
 // Register repositories
@@ -66,13 +94,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseAuthorization();
-app.MapControllers();
-
-
-
-app.UseSwagger();
-app.UseSwaggerUI();
 app.UseCors("AllowAngularApp");
 app.UseAuthorization();
 app.MapControllers();

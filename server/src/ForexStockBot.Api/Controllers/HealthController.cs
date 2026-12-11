@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
+using ForexStockBot.Api.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace ForexStockBot.Api.Controllers
 {
@@ -11,11 +11,11 @@ namespace ForexStockBot.Api.Controllers
     [Route("api/[controller]")]
     public class HealthController : ControllerBase
     {
-        private readonly IConfiguration _configuration;
+        private readonly ForexStockDbContext _database;
 
-        public HealthController(IConfiguration configuration)
+        public HealthController(ForexStockDbContext database)
         {
-            _configuration = configuration;
+            _database = database;
         }
 
         /// <summary>
@@ -25,23 +25,20 @@ namespace ForexStockBot.Api.Controllers
         [HttpGet]
         public IActionResult GetHealth()
         {
-            // Example: Check DB connection (update with real connection string and logic)
-            var connStr = _configuration.GetConnectionString("DefaultConnection");
             bool dbHealthy = false;
-            if (!string.IsNullOrEmpty(connStr))
+            try
             {
-                try
-                {
-                    using var conn = new SqlConnection(connStr);
-                    conn.Open();
-                    dbHealthy = conn.State == System.Data.ConnectionState.Open;
-                }
-                catch
-                {
-                    dbHealthy = false;
-                }
+                dbHealthy = _database.Database.CanConnect();
             }
-            return Ok(new { ApiHealthy = true, DatabaseHealthy = dbHealthy });
+            catch
+            {
+                dbHealthy = false;
+            }
+
+            var status = new { ApiHealthy = true, DatabaseHealthy = dbHealthy };
+            return dbHealthy
+                ? Ok(status)
+                : StatusCode(StatusCodes.Status503ServiceUnavailable, status);
         }
     }
 }
