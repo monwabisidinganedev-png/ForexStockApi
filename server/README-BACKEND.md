@@ -103,7 +103,7 @@ Development CORS allows `http://localhost:4200` and `http://127.0.0.1:4200`. Pro
 
 ## Azure App Service Secrets
 
-This repository currently has no GitHub Actions deployment workflow, so secrets are not injected by a pipeline. Configure them as runtime App Service settings instead; ASP.NET Core maps double underscores to configuration separators automatically:
+The API GitHub Actions workflow deploys code only; it deliberately does not inject provider or database secrets. Configure these as runtime App Service settings instead; ASP.NET Core maps double underscores to configuration separators automatically:
 
 - `TwelveData__ApiKey`
 - `Finnhub__ApiKey`
@@ -115,6 +115,20 @@ For learning/testing, settings can be entered under the App Service's **Settings
 Do not pass provider keys through GitHub Actions unless a pipeline specifically needs to create or update App Service configuration. This repo has no such workflow, and a code deployment does not require the provider values to be copied into source. Rotate the provider keys previously committed to this repository because deleting them from the current file does not remove them from Git history.
 
 The shared `server/ForexStockBot` project referenced by the API is absent from this checkout, so verify its provider configuration binding after restoring that project before relying on live market-data providers.
+
+### GitHub Actions Deployment
+
+The repository's production branch is `main` (there is no `master` branch). Static Web Apps deploys `main` and creates/closes preview environments for pull requests targeting `main`. The App Service workflow runs restore/tests on pushes and pull requests but deploys API code only after a successful push to `main`; this avoids pushing unreviewed PR code into the single production App Service.
+
+Configure these GitHub repository secrets for the App Service workflow's OIDC login:
+
+- `AZURE_CLIENT_ID`
+- `AZURE_TENANT_ID`
+- `AZURE_SUBSCRIPTION_ID`
+
+Create a federated identity credential for `repo:monwabisidinganedev-png/ForexStockApi:environment:production` with audience `api://AzureADTokenExchange`, and grant that identity the least-privilege role needed to deploy to the `ForexStockApi` resource. No Azure client secret or provider API key is needed by the workflow.
+
+The Static Web Apps deployment token is a separate GitHub repository secret managed by the SWA GitHub integration: `AZURE_STATIC_WEB_APPS_API_TOKEN_JOLLY_MUD_08E2EA91E`. The workflow references it but does not print it. PR previews intentionally use `/api` on the preview origin instead of calling the production API. Provider keys and database credentials remain App Service runtime settings/Key Vault references; code deployments do not overwrite or expose them.
 
 ## Extending
 - To add new endpoints, follow the existing layered architecture pattern
