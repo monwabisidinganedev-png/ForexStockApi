@@ -36,37 +36,30 @@ ForexStockApi/
 
 ### Backend Setup
 
-```bash
-cd server
-
-# Setup database (Windows)
-.\start_and_setup_db.bat
-
-# Or manually run SQL scripts in sql/ directory
-
-# Build and run
-dotnet build src/ForexStockBot.Api/ForexStockBot.Api.csproj
-dotnet run --project src/ForexStockBot.Api/ForexStockBot.Api.csproj
+```powershell
+dotnet build server\src\ForexStockBot.Api\ForexStockBot.Api.csproj
+dotnet run --project server\src\ForexStockBot.Api\ForexStockBot.Api.csproj --urls http://localhost:5137
 ```
 
-API will be available at `http://localhost:5000`
-Swagger UI: `http://localhost:5000/swagger`
+In Development the API uses the in-memory database, so SQL Server is not required for this local check.
+API: `http://localhost:5137`
+Swagger UI: `http://localhost:5137/swagger`
 
 ### Frontend Setup
 
-```bash
-cd web
-npm install
-ng serve
+```powershell
+Set-Location web
+npm ci
+npm start
 ```
 
-Application will be available at `http://localhost:4200`
+Application will be available at `http://localhost:4200`; `npm start` enables the proxy to the API on port `5137`.
 
 ## Features
 
 ### Backend API
 - ✅ **Provider Management** - Multiple market data providers with fallback
-- ✅ **Price Series** - Store and query OHLCV data
+- ✅ **Price Series** - Query OHLCV data (the add endpoint is not implemented yet)
 - ✅ **ML Predictions** - ML-based buy/sell/hold predictions
 - ✅ **Trading Advice** - Automated advice generation
 - ✅ **Provider State** - Rate limiting and health monitoring
@@ -75,7 +68,7 @@ Application will be available at `http://localhost:4200`
 
 ### Frontend Dashboard
 - 📊 **Providers Panel** - View available providers
-- 💰 **Price Series Panel** - Query and add price data
+- 💰 **Price Series Panel** - Query price data; add UI is not connected to a backend write endpoint yet
 - 🎯 **Predictions Panel** - Run predictions and view results
 - 💡 **Advice Panel** - Display trading recommendations
 - ⚙️ **Provider State Panel** - Manage provider configuration
@@ -94,8 +87,9 @@ POST   /api/mock/toggle?enabled=true|false    # Toggle mock mode
 ### Price Series
 ```
 GET    /api/priceseries/{symbol}              # Get price data
-POST   /api/priceseries                       # Add new price data
 ```
+
+The Angular UI currently offers a price-series add action, but the API does not yet expose the matching POST route.
 
 ### Predictions & Advice
 ```
@@ -149,6 +143,118 @@ The API uses the in-memory database in Development and also falls back to it in 
 
 The API currently has no authentication or authorization for write endpoints. CORS does not protect an API from direct clients; add an authentication design before exposing state-changing endpoints to untrusted users. Provider API keys that were previously committed must be rotated because removing them from the current settings file does not erase them from Git history.
 
+## Test and Verify Changes
+
+Run these checks from the repository root in PowerShell. Use .NET 10 SDK and Node.js/npm.
+
+### Cake build automation
+
+Cake is a repository-level developer tool; it is not a library referenced by the API or used by `Program.cs`. Restore the local tool once, then run the default verification target:
+
+```powershell
+dotnet tool restore
+dotnet tool run dotnet-cake -- build.cake --target=Verify --configuration=Release
+```
+
+`Verify` runs the backend solution tests and performs `npm ci` plus the Angular production build. It must exit with code `0`. Run one part at a time when debugging:
+
+```powershell
+dotnet tool run dotnet-cake -- build.cake --target=Backend-Test --configuration=Release
+dotnet tool run dotnet-cake -- build.cake --target=Frontend-Verify
+```
+
+The .NET GitHub Actions workflow runs the same Cake `Verify` target for pushes and pull requests to `main`.
+
+### Backend tests
+
+```powershell
+dotnet test server\ForexStockApi.sln
+```
+
+The solution includes the API test project. A passing run exits with code `0` and reports all tests passed; the current endpoint tests cover health, providers, and diagnostics. To save a test report:
+
+```powershell
+dotnet test server\ForexStockApi.sln --logger "trx;LogFileName=backend-tests.trx"
+```
+
+The TRX report is written under `server\tests\ForexStockBot.Api.Tests\TestResults`.
+
+### Frontend build
+
+```powershell
+Set-Location web
+npm ci
+npm run build
+```
+
+`npm run build` must exit with code `0`; the Angular production build is emitted under `web\dist`. There are currently no frontend `*.spec.ts` files, so the build and manual browser checks below are the available frontend verification.
+
+### API and UI smoke test
+
+In one PowerShell terminal, start the API from the repository root:
+
+```powershell
+dotnet run --project server\src\ForexStockBot.Api\ForexStockBot.Api.csproj --urls http://localhost:5137
+```
+
+In a second terminal:
+
+```powershell
+Set-Location web
+npm start
+```
+
+Open `http://localhost:4200`. The development proxy forwards `/api` requests to port `5137`. Check that the dashboard loads, health is displayed, provider and diagnostics panels load, and actions show a result or a visible error. For direct API checks, run:
+
+```powershell
+Invoke-RestMethod http://localhost:5137/api/health
+Invoke-RestMethod http://localhost:5137/api/providers
+Invoke-RestMethod http://localhost:5137/api/diagnostics
+Invoke-RestMethod -Method Post "http://localhost:5137/api/mock/toggle?enabled=true"
+Invoke-RestMethod -Method Post "http://localhost:5137/api/mock/toggle?enabled=false"
+```
+
+Expect successful HTTP responses and JSON results. Health should report `ApiHealthy` and `DatabaseHealthy` as true when the development in-memory database is active. The mock toggle response should reflect the requested `MockEnabled` value.
+
+### Evidence of success
+
+- Backend test output shows passed tests and zero failures (or the TRX report records the same).
+- The frontend production build completes successfully.
+- Manual API calls return successful responses, and the dashboard displays responses from the local API.
+- For a shareable record, save the test output/TRX report and capture a screenshot of the running dashboard. A successful build alone does not prove the browser-to-API flow works.
+
+## REA: Reverse-Engineer and Try Existing Flows
+
+REA is a workspace-scoped, read-only Copilot custom agent in `.github/agents/rea.agent.md`. It analyzes code and returns a trace in the VS Code chat; it is not an application dependency or an automated test runner.
+
+To try it:
+
+1. Open this repository in VS Code with Copilot Chat enabled and the Copilot harness selected.
+2. Open **Chat: Open Customizations** from the Command Palette (`Ctrl+Shift+P`), then choose **Agents** and confirm the workspace agent **REA** is listed.
+3. Start a Copilot Chat and select **REA** from the agent picker.
+4. Ask it to trace one flow. For a first check, use: `Trace the Price Series add action from the Angular form to the API. Cite the files and methods, and tell me whether the POST route exists. Do not edit files.`
+5. The response should appear in that chat with a source-backed flow and a gap finding. Then try: `Trace the MockProvider prediction through saved advice and give me a manual verification sequence. Do not edit files.`
+6. Verify behavior separately with the local API/UI steps above. REA's static trace is not proof that a live request succeeded.
+
+If REA does not appear in the agent picker, save the file and reload the VS Code window, then open the agent picker again. Suggested flows:
+
+See the [VS Code custom agent documentation](https://code.visualstudio.com/docs/agent-customization/custom-agents) for details about workspace agent files.
+
+| Flow to trace with REA | What can be tried now | Verification |
+|---|---|---|
+| Dashboard health, providers, diagnostics | Read-only UI/API flows | `GET /api/health`, `/api/providers`, `/api/diagnostics` |
+| Prediction and generated advice | Run a prediction with `MockProvider`; the service stores both prediction and advice | `POST /api/predictionresult?symbol=EURUSD&provider=MockProvider`, then GET `/api/predictionresult/EURUSD` and `/api/advice/EURUSD` |
+| Provider-state read/update | Read and update provider state | `GET /api/providerstate`, `POST /api/providerstate`, then GET again |
+| Price-series search | Read-only path is present | `GET /api/priceseries/EURUSD`; the development database may return an empty list |
+| Price-series add | **Not currently runnable end-to-end** | Angular calls `POST /api/priceseries`, but the API controller currently only exposes GET for that route |
+| Mock-mode effect on provider selection | The toggle endpoint can be called, but trace whether it changes behavior | The current provider factory does not consume the mock-mode service, so do not treat a successful toggle response alone as proof that provider behavior switched |
+
+Example request to REA:
+
+> Trace the Predictions panel from its UI action through the Angular API service, API controller, service, provider factory, repositories, and database. List the exact endpoints and files, explain what should be persisted, and identify any disconnected or unimplemented parts. Do not change files. Give me a manual verification sequence and distinguish code evidence from behavior actually tested.
+
+This guide describes code paths inspected in the repository. It does not claim that REA was run; its output will be generated when you select REA and send one of the prompts above.
+
 ## Development Workflow
 
 1. **Start Backend**:
@@ -166,8 +272,8 @@ The API currently has no authentication or authorization for write endpoints. CO
 
 3. **Access Application**:
    - Frontend: `http://localhost:4200`
-   - Backend API: `http://localhost:5000/api`
-   - Swagger: `http://localhost:5000/swagger`
+   - Backend API: `http://localhost:5137/api`
+   - Swagger: `http://localhost:5137/swagger`
 
 ## Building for Production
 

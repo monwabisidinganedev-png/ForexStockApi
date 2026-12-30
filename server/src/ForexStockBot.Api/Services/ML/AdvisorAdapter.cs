@@ -1,4 +1,3 @@
-using ForexStockBot;
 using ForexStockBot.Api.Domain;
 
 namespace ForexStockBot.Api.Services.ML

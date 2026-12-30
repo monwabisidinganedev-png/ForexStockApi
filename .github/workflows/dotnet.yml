@@ -20,10 +20,14 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Restore
-        run: dotnet restore server/ForexStockApi.sln
-      - name: Test
-        run: dotnet test server/tests/ForexStockBot.Api.Tests/ForexStockBot.Api.Tests.csproj --configuration Release --no-restore
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Restore local tools
+        run: dotnet tool restore
+      - name: Verify backend and frontend
+        run: dotnet tool run dotnet-cake -- build.cake --target=Verify --configuration=Release
       - name: Publish API
         if: github.event_name == 'push'
         run: dotnet publish server/src/ForexStockBot.Api/ForexStockBot.Api.csproj --configuration Release --no-restore --output "${{ runner.temp }}/api-publish"

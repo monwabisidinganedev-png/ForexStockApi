@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ForexStockBot.Api.Services;
-using ForexStockBot;
 using ForexStockBot.Api.Domain;
 
 namespace ForexStockBot.Api.Services

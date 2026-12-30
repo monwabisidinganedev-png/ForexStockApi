@@ -37,8 +37,53 @@ This backend is a layered ASP.NET Core Web API that exposes endpoints for market
 5. Access Swagger UI at `http://localhost:5000/swagger` (or the port configured).
 
 ### Testing
-- Use `test.sh` or `test.bat` for automated tests.
-- Manual testing can be done via Swagger UI or Postman.
+
+From the repository root, the Cake verification target runs backend tests and the frontend production build:
+
+```powershell
+dotnet tool restore
+dotnet tool run dotnet-cake -- build.cake --target=Verify --configuration=Release
+```
+
+To run only backend tests through Cake:
+
+```powershell
+dotnet tool run dotnet-cake -- build.cake --target=Backend-Test --configuration=Release
+```
+
+From the repository root, run the backend integration tests:
+
+```powershell
+dotnet test server\ForexStockApi.sln
+```
+
+The current tests exercise `/api/health`, `/api/providers`, and `/api/diagnostics` through an in-memory test server. A passing run exits with code `0` and reports zero failed tests. To retain a test report:
+
+```powershell
+dotnet test server\ForexStockApi.sln --logger "trx;LogFileName=backend-tests.trx"
+```
+
+The TRX file is created under `server\tests\ForexStockBot.Api.Tests\TestResults`.
+
+For a live smoke test, start the API from the repository root:
+
+```powershell
+dotnet run --project server\src\ForexStockBot.Api\ForexStockBot.Api.csproj --urls http://localhost:5137
+```
+
+In another PowerShell terminal, call the endpoints:
+
+```powershell
+Invoke-RestMethod http://localhost:5137/api/health
+Invoke-RestMethod http://localhost:5137/api/providers
+Invoke-RestMethod http://localhost:5137/api/diagnostics
+Invoke-RestMethod -Method Post "http://localhost:5137/api/mock/toggle?enabled=true"
+Invoke-RestMethod -Method Post "http://localhost:5137/api/mock/toggle?enabled=false"
+```
+
+Expect successful HTTP responses and JSON output. With the development in-memory database, health should report both `ApiHealthy` and `DatabaseHealthy` as true. The mock endpoint should return `MockEnabled` matching the requested value. Swagger is also available at `http://localhost:5137/swagger` when enabled.
+
+For REA-assisted tracing, see the flow table and prompt in [ROOT_README.md](../ROOT_README.md#rea-reverse-engineer-and-try-existing-flows). The prediction-to-advice flow can be tried with `MockProvider`; the price-series add flow and mock-mode provider effect have current implementation gaps noted there.
 
 ## API Endpoints
 
@@ -50,7 +95,6 @@ This backend is a layered ASP.NET Core Web API that exposes endpoints for market
 
 ### Price Series
 - `GET /api/priceseries/{symbol}` — Get all price series for a symbol.
-- `POST /api/priceseries` — Add a new price series entry.
 
 ### Prediction
 - `POST /api/predictionresult?symbol=SYMBOL&provider=PROVIDER` — Run a prediction for a symbol/provider. Also generates and stores advice.

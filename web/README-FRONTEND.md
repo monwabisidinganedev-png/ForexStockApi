@@ -5,7 +5,7 @@ A modern, responsive Angular frontend for the ForexStockApi backend.
 ## Features
 
 - **Provider Management**: View all available market data providers
-- **Price Series Management**: Query and add price series data
+- **Price Series Management**: Query price series data; the add form is not yet connected to a backend write endpoint
 - **Predictions**: Run ML predictions and view prediction results
 - **Trading Advice**: Get buy/sell/hold advice based on predictions
 - **Provider State Monitoring**: Track provider status, rate limits, and fallback states
@@ -22,24 +22,49 @@ A modern, responsive Angular frontend for the ForexStockApi backend.
 
 ```bash
 cd web
-npm install
+npm ci
 ```
 
 ## Development
 
 ```bash
-ng serve
+npm start
 ```
 
-Navigate to `http://localhost:4200/`. The application will automatically reload when you change any of the source files.
+Navigate to `http://localhost:4200/`. The npm start script uses the development proxy, which forwards `/api` calls to `http://localhost:5137`; start the backend on that port in a separate terminal.
 
 ## Build
 
 ```bash
-ng build
+npm run build
 ```
 
-The build artifacts will be stored in the `dist/` directory.
+The production build artifacts will be stored under `dist/`. A successful build (exit code `0`) verifies Angular compilation and bundling, but does not verify connectivity to the backend.
+
+## Testing and verification
+
+There are currently no `*.spec.ts` frontend test files. Use the build as the automated frontend check:
+
+```bash
+npm run build
+```
+
+From the repository root, Cake runs this frontend check together with the backend tests:
+
+```powershell
+dotnet tool restore
+dotnet tool run dotnet-cake -- build.cake --target=Verify --configuration=Release
+```
+
+For a simple end-to-end smoke test:
+
+1. Start the API from the repository root with `dotnet run --project server\src\ForexStockBot.Api\ForexStockBot.Api.csproj --urls http://localhost:5137`.
+2. From `web`, run `npm start`.
+3. Open `http://localhost:4200`; confirm the dashboard renders and health, providers, and diagnostics load.
+4. Try an available panel action (for example refreshing providers or toggling mock mode) and confirm it returns a result. If the API is stopped, confirm the UI shows an error instead of appearing to succeed.
+
+For backend endpoint checks and expected responses, see [the backend testing instructions](../server/README-BACKEND.md#testing).
+For REA flow-tracing ideas and current limitations, see [the REA flow guide](../ROOT_README.md#rea-reverse-engineer-and-try-existing-flows).
 
 ## API Configuration
 
@@ -88,7 +113,7 @@ web/
 
 ### Price Series Panel
 - Query price series by symbol
-- Add new price series entries
+- The add form currently calls `POST /api/priceseries`, but the API does not expose that endpoint yet
 - View OHLCV data in table format
 
 ### Predictions Panel

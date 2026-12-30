@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.ML;
-using ForexStockBot;
 using ForexStockBot.Api.Domain;
 
 namespace ForexStockBot.Api.Services.ML

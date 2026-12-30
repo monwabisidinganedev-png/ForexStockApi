@@ -23,8 +23,11 @@ This project is a layered ASP.NET Core Web API that exposes endpoints for market
 6. Access Swagger UI at `http://localhost:5000/swagger` (or the port configured).
 
 ### Testing
-- Use `test.sh` or `test.bat` in the `ForexStockBot` folder for automated tests.
-- Manual testing can be done via Swagger UI or Postman.
+- From the repository root, run `dotnet tool restore` and then `dotnet tool run dotnet-cake -- build.cake --target=Verify --configuration=Release` to run the Cake verification for backend tests and the Angular production build.
+- Select the workspace **REA** agent in VS Code Chat to trace existing UI-to-API workflows; usage prompts and known flow gaps are listed in [ROOT_README.md](ROOT_README.md#rea-reverse-engineer-and-try-existing-flows).
+- Build the frontend with `Set-Location web; npm ci; npm run build`. There are currently no frontend `*.spec.ts` tests.
+- For a live smoke test, start the API with `dotnet run --project server\src\ForexStockBot.Api\ForexStockBot.Api.csproj --urls http://localhost:5137`, then run `npm start` from `web` and open `http://localhost:4200`.
+- For detailed commands, expected responses, and evidence to retain, see [ROOT_README.md](ROOT_README.md#test-and-verify-changes).
 
 ## Endpoints
 
