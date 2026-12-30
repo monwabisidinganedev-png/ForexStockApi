@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using ForexStockBot.Api.DTOs;
-using ForexStockBot.Api.Models;
 using ForexStockBot.Api.Repositories;
 
 namespace ForexStockBot.Api.Services
@@ -23,8 +21,8 @@ namespace ForexStockBot.Api.Services
         public async Task<IEnumerable<PriceSeriesDto>> GetBySymbolAsync(string symbol)
         {
             var data = await _repo.GetBySymbolAsync(symbol);
-            
-            var priceSeries = data.Select(p => new PriceSeries
+
+            return data.Select(p => new PriceSeriesDto
             {
                 Id = p.Id,
                 Symbol = p.Symbol,
@@ -36,10 +34,6 @@ namespace ForexStockBot.Api.Services
                 Close = p.Close,
                 Volume = p.Volume
             });
-
-            await _repo.AddAsync(priceSeries.First());
-
-            return (IEnumerable<PriceSeriesDto>) priceSeries;
         }
     }
 }

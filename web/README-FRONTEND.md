@@ -5,7 +5,7 @@ A modern, responsive Angular frontend for the ForexStockApi backend.
 ## Features
 
 - **Provider Management**: View all available market data providers
-- **Price Series Management**: Query price series data; the add form is not yet connected to a backend write endpoint
+- **Price Series**: Search stored price series data by symbol
 - **Predictions**: Run ML predictions and view prediction results
 - **Trading Advice**: Get buy/sell/hold advice based on predictions
 - **Provider State Monitoring**: Track provider status, rate limits, and fallback states
@@ -15,8 +15,7 @@ A modern, responsive Angular frontend for the ForexStockApi backend.
 
 ## Prerequisites
 
-- Node.js 18+ and npm
-- Angular CLI 17+
+- Node.js 20 and npm (matches the GitHub Actions build; the local Angular CLI is installed by `npm ci`)
 
 ## Installation
 
@@ -39,7 +38,7 @@ Navigate to `http://localhost:4200/`. The npm start script uses the development 
 npm run build
 ```
 
-The production build artifacts will be stored under `dist/`. A successful build (exit code `0`) verifies Angular compilation and bundling, but does not verify connectivity to the backend.
+The production build artifacts will be stored under `dist/forex-stock-frontend/`. A successful build (exit code `0`) verifies Angular compilation and bundling, but does not verify connectivity to the backend.
 
 ## Testing and verification
 
@@ -68,11 +67,9 @@ For REA flow-tracing ideas and current limitations, see [the REA flow guide](../
 
 ## API Configuration
 
-Update the API URL in `src/app/services/api.service.ts` if your backend is running on a different host/port:
+Production reads `apiEnabled` and `apiBaseUrl` from `src/assets/runtime-config.json`. Set `apiEnabled` to `true` and point `apiBaseUrl` at the API HTTPS origin ending in `/api`. Development mode uses `/api` through the local proxy regardless of this file.
 
-```typescript
-private apiUrl = 'http://localhost:5000/api';
-```
+Local development uses the `/api` proxy to `http://localhost:5137`. Static Web Apps pull-request previews keep API-backed features enabled and inject a non-production API URL from the GitHub Actions variable `PREVIEW_API_BASE_URL`; the workflow fails if this variable is missing or points at the production API origin. The preview API must allow the Static Web App preview origin through CORS. A hosted preview cannot use `localhost`, because that would resolve to the reviewer's computer. If runtime configuration cannot be loaded, API-backed features remain disabled rather than guessing an API host.
 
 ## Structure
 
@@ -102,7 +99,7 @@ web/
 ├── package.json
 ├── tsconfig.json
 ├── angular.json
-└── README.md
+└── README-FRONTEND.md
 ```
 
 ## Available Panels
@@ -113,7 +110,6 @@ web/
 
 ### Price Series Panel
 - Query price series by symbol
-- The add form currently calls `POST /api/priceseries`, but the API does not expose that endpoint yet
 - View OHLCV data in table format
 
 ### Predictions Panel
@@ -143,23 +139,7 @@ All components include comprehensive error handling with user-friendly error mes
 
 ## CORS Configuration
 
-Ensure your backend API has CORS enabled for `http://localhost:4200`:
-
-In your `.NET` startup configuration, add:
-
-```csharp
-services.AddCors(options =>
-{
-    options.AddPolicy("AllowAngularApp", builder =>
-    {
-        builder.WithOrigins("http://localhost:4200")
-               .AllowAnyMethod()
-               .AllowAnyHeader();
-    });
-});
-
-app.UseCors("AllowAngularApp");
-```
+The API reads CORS origins from `Cors:AllowedOrigins` in its settings. Development allows `http://localhost:4200` and `http://127.0.0.1:4200`; production App Service configuration should set `Cors__AllowedOrigins__0` to the exact frontend origin (origin only, no `/api` path). See [the backend CORS configuration](../server/README-BACKEND.md#cors-configuration).
 
 ## License
 

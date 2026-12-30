@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ForexStockBot.Api.Controllers
 {
     /// <summary>
-    /// Endpoints for viewing and adding price series data.
+    /// Endpoints for viewing price series data.
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]

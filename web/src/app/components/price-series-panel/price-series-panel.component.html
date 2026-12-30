@@ -10,39 +10,6 @@
     </div>
   </div>
 
-  <div class="form-section">
-    <h3>Add New Price Series</h3>
-    <div class="form-group">
-      <label>Symbol:</label>
-      <input [(ngModel)]="newPriceSeries.symbol" placeholder="e.g., EURUSD" />
-    </div>
-    <div class="form-group">
-      <label>Type:</label>
-      <input [(ngModel)]="newPriceSeries.type" placeholder="e.g., daily" />
-    </div>
-    <div class="form-group">
-      <label>Open:</label>
-      <input [(ngModel)]="newPriceSeries.open" type="number" step="0.01" />
-    </div>
-    <div class="form-group">
-      <label>High:</label>
-      <input [(ngModel)]="newPriceSeries.high" type="number" step="0.01" />
-    </div>
-    <div class="form-group">
-      <label>Low:</label>
-      <input [(ngModel)]="newPriceSeries.low" type="number" step="0.01" />
-    </div>
-    <div class="form-group">
-      <label>Close:</label>
-      <input [(ngModel)]="newPriceSeries.close" type="number" step="0.01" />
-    </div>
-    <div class="form-group">
-      <label>Volume:</label>
-      <input [(ngModel)]="newPriceSeries.volume" type="number" />
-    </div>
-    <button (click)="addPriceSeries()" class="btn btn-success">Add Price Series</button>
-  </div>
-
   <div *ngIf="loading" class="loading">Loading...</div>
 
   <div *ngIf="!loading && priceSeries.length > 0" class="results">
@@ -76,5 +43,4 @@
   </div>
 
   <div *ngIf="error" class="error-message">{{ error }}</div>
-  <div *ngIf="successMessage" class="success-message">{{ successMessage }}</div>
 </div>

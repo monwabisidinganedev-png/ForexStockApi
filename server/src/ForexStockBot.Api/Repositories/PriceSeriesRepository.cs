@@ -17,10 +17,5 @@ namespace ForexStockBot.Api.Repositories
         {
             return await _context.PriceSeries.Where(p => p.Symbol == symbol).ToListAsync();
         }
-        public async Task AddAsync(PriceSeries series)
-        {
-            _context.PriceSeries.Add(series);
-            await _context.SaveChangesAsync();
-        }
     }
 }

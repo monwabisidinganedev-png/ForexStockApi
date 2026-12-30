@@ -94,18 +94,8 @@ h3 {
   background-color: #0052a3;
 }
 
-.btn-success {
-  background-color: #28a745;
-  color: white;
-}
-
-.btn-success:hover {
-  background-color: #218838;
-}
-
 .loading,
-.error-message,
-.success-message {
+.error-message {
   padding: 12px;
   border-radius: 4px;
   margin-top: 15px;
@@ -119,9 +109,4 @@ h3 {
 .error-message {
   background-color: #ffebee;
   color: #d32f2f;
-}
-
-.success-message {
-  background-color: #e8f5e9;
-  color: #388e3c;
 }

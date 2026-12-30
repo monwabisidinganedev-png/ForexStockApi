@@ -14,13 +14,13 @@ This project is a layered ASP.NET Core Web API that exposes endpoints for market
 1. Clone the repository.
 2. Configure `ConnectionStrings__DefaultConnection` as an environment variable if you want persistent SQL storage; otherwise, the API uses its in-memory database.
 3. Keep connection strings and provider API keys out of tracked settings files.
-4. (Optional) Use `start_and_setup_db.bat` to automate DB setup.
+4. (Optional, Windows/local SQL Server) Run `server\src\ForexStockBot.Api\scripts\start_and_setup_db.bat` to apply the local SQL schema. The API can also run with its in-memory fallback.
 5. Build and run the API:
    ```sh
    dotnet build src/ForexStockBot.Api/ForexStockBot.Api.csproj
    dotnet run --project src/ForexStockBot.Api/ForexStockBot.Api.csproj
    ```
-6. Access Swagger UI at `http://localhost:5000/swagger` (or the port configured).
+6. Access Swagger UI at `http://localhost:5137/swagger` when using the repository's `http` launch profile.
 
 ### Testing
 - From the repository root, run `dotnet tool restore` and then `dotnet tool run dotnet-cake -- build.cake --target=Verify --configuration=Release` to run the Cake verification for backend tests and the Angular production build.
@@ -28,6 +28,8 @@ This project is a layered ASP.NET Core Web API that exposes endpoints for market
 - Build the frontend with `Set-Location web; npm ci; npm run build`. There are currently no frontend `*.spec.ts` tests.
 - For a live smoke test, start the API with `dotnet run --project server\src\ForexStockBot.Api\ForexStockBot.Api.csproj --urls http://localhost:5137`, then run `npm start` from `web` and open `http://localhost:4200`.
 - For detailed commands, expected responses, and evidence to retain, see [ROOT_README.md](ROOT_README.md#test-and-verify-changes).
+
+Cake's `Verify` target runs backend tests and the Angular production build; it does not deploy. The GitHub Actions workflows perform the API and Static Web Apps deployments.
 
 ## Endpoints
 
@@ -59,18 +61,19 @@ This project is a layered ASP.NET Core Web API that exposes endpoints for market
 - `GET /api/health` — Health check for API and database connection.
 
 ## SQL and Environment Files
-- All SQL setup scripts are in `ForexStockBot/sql/`.
-- DB setup automation: `ForexStockBot/start_and_setup_db.bat`.
-- App settings: `src/ForexStockBot.Api/appsettings.json` and `appsettings.Development.json`.
+- SQL setup scripts: `server/src/ForexStockBot.Api/sql/`.
+- Windows DB setup helper: `server/src/ForexStockBot.Api/scripts/start_and_setup_db.bat`.
+- App settings: `server/src/ForexStockBot.Api/appsettings.json` and `appsettings.Development.json`.
 
 ## Project Structure
 - `src/ForexStockBot.Api/` — Web API project (controllers, services, repositories, models, DTOs)
-- `ForexStockBot/` — Original console app and shared logic
-- `test/` — (Reserved for future unit/integration tests)
+- `tests/ForexStockBot.Api.Tests/` — API and service tests
+- `src/ForexStockBot.Api/sql/` — SQL setup scripts
+- `src/ForexStockBot.Api/scripts/` — Local SQL setup helper
 
 ## Extending/Resetting Environment
-- To reset the DB, rerun the SQL scripts or use the batch file.
-- All configuration and setup files are tracked in the repo for easy onboarding.
+- To reset the local DB, review and rerun the SQL scripts or use the Windows batch helper.
+- Non-secret defaults are tracked; deployment credentials and runtime secrets must be configured outside source control.
 
 ## Contributing
 - See this README and the code comments for guidance.

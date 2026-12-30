@@ -38,10 +38,6 @@ export class ApiService {
     );
   }
 
-  addPriceSeries(priceSeries: PriceSeriesDto): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/priceseries`, priceSeries);
-  }
-
   // Predictions
   getPredictions(symbol: string): Observable<PredictionResultDto[]> {
     return this.http.get<PredictionResultDto[]>(
