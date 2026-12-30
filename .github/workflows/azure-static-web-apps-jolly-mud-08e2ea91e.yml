@@ -1,0 +1,94 @@
+name: Azure Static Web App
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  build_and_deploy_job:
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install and build frontend
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Configure non-production API for PR previews
+        if: github.event_name == 'pull_request'
+        env:
+          PREVIEW_API_BASE_URL: ${{ vars.PREVIEW_API_BASE_URL }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const runtimeConfigPath = 'web/dist/forex-stock-frontend/assets/runtime-config.json';
+          const value = process.env.PREVIEW_API_BASE_URL;
+
+          if (!value) {
+            throw new Error('Configure PREVIEW_API_BASE_URL with a non-production HTTPS API URL ending in /api.');
+          }
+
+          const previewUrl = new URL(value);
+          const productionApiUrl = JSON.parse(
+            fs.readFileSync('web/src/assets/runtime-config.json', 'utf8')
+          ).apiBaseUrl;
+          const normalizedPath = previewUrl.pathname.replace(/\/+$/, '');
+
+          if (
+            previewUrl.protocol !== 'https:' ||
+            !normalizedPath.endsWith('/api') ||
+            previewUrl.username ||
+            previewUrl.password ||
+            previewUrl.search ||
+            previewUrl.hash
+          ) {
+            throw new Error(
+              'PREVIEW_API_BASE_URL must be an HTTPS API base URL ending in /api, without credentials, query, or fragment.'
+            );
+          }
+
+          if (previewUrl.origin === new URL(productionApiUrl).origin) {
+            throw new Error('PREVIEW_API_BASE_URL must not use the production API origin.');
+          }
+
+          fs.writeFileSync(
+            runtimeConfigPath,
+            JSON.stringify({
+              apiEnabled: true,
+              apiBaseUrl: previewUrl.origin + normalizedPath,
+            })
+          );
+          NODE
+      - name: Deploy frontend
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_JOLLY_MUD_08E2EA91E }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: upload
+          app_location: web/dist/forex-stock-frontend
+          api_location: ""
+          output_location: ""
+          skip_app_build: true
+
+  close_pull_request_job:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close Static Web App preview
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_JOLLY_MUD_08E2EA91E }}
+          action: close
